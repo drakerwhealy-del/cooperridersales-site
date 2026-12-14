@@ -10,7 +10,13 @@ function json(body, status = 200) {
 
 export async function onRequest({ request }) {
   if (request.method === "GET") {
-    return json({ enabled: false });
+    return json({
+      enabled: false,
+      reason: "Checkout is in test setup. Product shipping details, Stripe, and Shippo must be configured before orders can be placed."
+    });
   }
-  return json({ error: "Card payments are not enabled" }, 405);
+  if (request.method === "POST") {
+    return json({ error: "Checkout is not configured; no payment was taken" }, 503);
+  }
+  return json({ error: "Method not allowed" }, 405);
 }

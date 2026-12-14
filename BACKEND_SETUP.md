@@ -1,36 +1,30 @@
-# Order email backend
+# Online store setup
 
-The site uses a Cloudflare Pages Function at `functions/api/order.js` to email submitted orders. The function sends plain-text order details through Resend; it does not take payment or store orders. The existing card-payment option stays disabled.
+The storefront is being prepared for U.S.-only shipping, Stripe card checkout, and live Shippo carrier rates. Local route delivery remains an optional alternative. Checkout is intentionally disabled: the preview cannot take payment or create a shipping label.
 
-## Configure email
+## Shipping data needed
 
-1. Create a Resend account and verify a sender domain you control.
-2. Create a Resend API key.
-3. Configure these values for the Cloudflare Pages project:
-   - `RESEND_API_KEY`: the Resend API key (store as a secret).
-   - `RESEND_FROM`: a sender address on the verified domain, such as `Cooperrider Sales <orders@example.com>`.
-   - `ORDER_TO`: optional; defaults to `cooperridersales@gmail.com`.
-4. Redeploy the Pages project after adding the variables.
+Fill in `shipping-data-template.csv` with verified packed weights and dimensions for each product. Use ounces and inches. Set `shipping_class` only after confirming carrier restrictions with the supplier and chosen carrier; do not assume chemicals or pest-control products can ship as ordinary parcels. The current catalog includes products that may need special handling.
 
-Keep the API key out of HTML, source control, and browser code. For local development, create a `.dev.vars` file beside `index.html`:
+Live rates also need the ship-from address and a packing plan. Item measurements alone do not describe how multiple items will fit in boxes, so the final packing rules must be verified before charging shipping at checkout.
 
-```dotenv
-RESEND_API_KEY=re_your_secret_key
-RESEND_FROM="Cooperrider Sales <orders@your-verified-domain.com>"
-ORDER_TO=cooperridersales@gmail.com
-```
+## Accounts and secrets
 
-`.dev.vars` is git-ignored. Never put a real API key in the website files or share it in chat.
+Create Stripe and Shippo accounts and use their test credentials first. Keep all API keys server-side as Cloudflare Pages secrets; never add them to HTML or the browser. The checkout endpoint currently returns a clear not-ready response and does not create sessions or charges.
 
-## Deploy and preview
+Before any live launch, configure and test:
 
-Cloudflare Pages Functions must be deployed with the `functions` directory. A static drag-and-drop upload does not run the order endpoint. Use a Git-connected Pages project with this directory as its root, or deploy with Wrangler:
+- Stripe test and live secret keys, webhook signing secret, and success/cancel URLs.
+- Shippo test and live tokens, verified ship-from address, and supported carrier services.
+- Customer payment receipts and merchant order notifications.
+- Product prices, package data, shipping restrictions, sales tax settings, and fulfillment steps.
+
+## Local preview
+
+Run the site and Pages Functions locally from this directory:
 
 ```sh
 npx wrangler pages dev .
-npx wrangler pages deploy . --project-name YOUR_PAGES_PROJECT
 ```
 
-The first command runs a local preview; the second deploys the site. Configure the email variables in Cloudflare before expecting order emails. Without them, the endpoint responds with a configuration error rather than showing a false success.
-
-Orders are emailed for manual confirmation. Product prices supplied by the browser are estimates and must not be treated as final totals.
+Then open `http://localhost:8788`. This is a local preview and is not public. The checkout status will remain disabled until the shipping data and payment/shipping integrations are implemented and configured.
